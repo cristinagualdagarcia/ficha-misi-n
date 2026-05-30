@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>EconoVida — Plantilla de Presupuesto Imprimible</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: #FDF5F2; color: #1A2332; }
+
+/* SELECTOR DE VERSIÓN — solo pantalla */
+.selector {
+  background: #F26522;
+  color: white;
+  padding: 16px 40px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-family: 'Syne', sans-serif;
+}
+.selector h2 { font-size: 16px; font-weight: 700; }
+.btn-version {
+  padding: 8px 20px;
+  border-radius: 20px;
+  border: 2px solid white;
+  background: transparent;
+  color: white;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-version.active, .btn-version:hover { background: white; color: #F26522; }
+.btn-print {
+  margin-left: auto;
+  padding: 8px 24px;
+  border-radius: 20px;
+  border: none;
+  background: #FEE8D6;
+  color: #F26522;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* PÁGINA */
+.pagina {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 20px auto;
+  background: white;
+  padding: 0;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+  display: none;
+}
+.pagina.activa { display: block; }
+
+/* CABECERA */
+.cab {
+  background: #F26522;
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cab-logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: white; }
+.cab-logo span { color: #FEE8D6; }
+.cab-mision {
+  background: #FEE8D6;
+  color: #F26522;
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+}
+.cab-sub {
+  background: #FEE8D6;
+  padding: 8px 24px;
+  font-size: 11px;
+  color: #F26522;
+  font-style: italic;
+}
+
+/* DATOS EQUIPO */
+.datos-equipo {
+  padding: 12px 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  border-bottom: 2px solid #FEE8D6;
+}
+.campo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.campo label { font-weight: 700; color: #F26522; white-space: nowrap; font-size: 11px; }
+.linea { flex: 1; border-bottom: 1.5px solid #F26522; min-width: 80px; height: 18px; }
+
+/* VERSIÓN BADGE */
+.version-badge {
+  margin: 10px 24px;
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'Syne', sans-serif;
+}
+.version-badge.estandar { background: #F26522; color: white; }
+.version-badge.simplificada { background: #1A7A4A; color: white; }
+
+/* SECCIONES */
+.seccion { margin: 0 24px 14px; }
+.sec-titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 8px 8px 0 0;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+}
+.sec-titulo.ingresos { background: #D4EDDA; color: #1A7A4A; }
+.sec-titulo.gastos-fijos { background: #FADBD8; color: #C0392B; }
+.sec-titulo.gastos-var { background: #FEF9E7; color: #8B6914; }
+.sec-titulo.resumen { background: #FEE8D6; color: #F26522; }
+.sec-titulo.decision { background: #F2F2F2; color: #1A2332; }
+
+.sec-tabla { border: 1px solid #E8E8E8; border-top: none; border-radius: 0 0 8px 8px; overflow: hidden; }
+
+.fila-tabla {
+  display: grid;
+  align-items: center;
+  padding: 7px 14px;
+  border-bottom: 1px solid #F0F0F0;
+  font-size: 12px;
+  gap: 8px;
+}
+.fila-tabla:last-child { border-bottom: none; }
+.fila-tabla:nth-child(even) { background: #FAFAFA; }
+
+/* Versión estándar: concepto | tipo | cantidad */
+.fila-estandar { grid-template-columns: 2fr 1fr 100px; }
+/* Versión simplificada: concepto | tipo | cantidad fija | check */
+.fila-simplificada { grid-template-columns: 2fr 1fr 90px 24px; }
+/* Variables: concepto | tipo | linea | € */
+.fila-variable { grid-template-columns: 2fr 1fr auto 80px; }
+
+.tipo-badge {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.fijo { background: #FADBD8; color: #C0392B; }
+.variable { background: #FEF9E7; color: #8B6914; }
+.ingreso-fijo { background: #D4EDDA; color: #1A7A4A; }
+.ingreso-var { background: #E8F5E9; color: #2E7D32; }
+
+.linea-campo {
+  border-bottom: 1.5px solid #CCCCCC;
+  min-width: 60px;
+  height: 18px;
+}
+.valor-fijo {
+  font-weight: 700;
+  color: #C0392B;
+  text-align: right;
+  font-size: 13px;
+}
+.euro { color: #999; font-size: 11px; }
+
+/* FILA TOTAL */
+.fila-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 14px;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  border-top: 2px solid;
+}
+.fila-total.ing { border-color: #1A7A4A; background: #D4EDDA; color: #1A7A4A; }
+.fila-total.gas { border-color: #C0392B; background: #FADBD8; color: #C0392B; }
+.fila-total.var { border-color: #8B6914; background: #FEF9E7; color: #8B6914; }
+.linea-total { border-bottom: 2px solid; flex: 1; margin: 0 12px; min-width: 60px; }
+
+/* RESUMEN */
+.resumen-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  padding: 12px 14px;
+}
+.resumen-box {
+  text-align: center;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1.5px solid;
+}
+.resumen-box.ing-box { background: #D4EDDA; border-color: #1A7A4A; }
+.resumen-box.gas-box { background: #FADBD8; border-color: #C0392B; }
+.resumen-box.sal-box { background: #FEE8D6; border-color: #F26522; }
+.resumen-box .rlabel { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.resumen-box.ing-box .rlabel { color: #1A7A4A; }
+.resumen-box.gas-box .rlabel { color: #C0392B; }
+.resumen-box.sal-box .rlabel { color: #F26522; }
+.resumen-box .rlinea { border-bottom: 2px solid; width: 80%; margin: 0 auto; height: 24px; }
+.resumen-box.ing-box .rlinea { border-color: #1A7A4A; }
+.resumen-box.gas-box .rlinea { border-color: #C0392B; }
+.resumen-box.sal-box .rlinea { border-color: #F26522; }
+.euro-r { font-size: 11px; float: right; opacity: 0.6; }
+
+/* RETO */
+.reto-box {
+  margin: 0 24px 14px;
+  background: #FEE8D6;
+  border: 1.5px solid #F26522;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.reto-box .rtitulo { font-family: 'Syne', sans-serif; font-weight: 700; color: #F26522; font-size: 12px; margin-bottom: 6px; }
+.reto-check { display: flex; gap: 16px; align-items: center; font-size: 12px; }
+.check-opt { display: flex; align-items: center; gap: 6px; }
+.cuadro { width: 14px; height: 14px; border: 1.5px solid #F26522; border-radius: 3px; display: inline-block; }
+.linea-reto { flex: 1; border-bottom: 1px solid #F26522; height: 18px; margin-top: 6px; }
+
+/* DECISIÓN */
+.decision-box {
+  margin: 0 24px 14px;
+  border: 1px solid #E8E8E8;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.decision-lineas { padding: 8px 14px; }
+.dlinea { border-bottom: 1px solid #DDDDDD; height: 22px; margin-bottom: 4px; }
+
+/* PIE */
+.pie {
+  background: #F26522;
+  padding: 8px 24px;
+  font-size: 10px;
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  font-style: italic;
+}
+
+/* PRINT */
+@media print {
+  body { background: white; }
+  .selector { display: none !important; }
+  .pagina { box-shadow: none; margin: 0; display: none !important; }
+  .pagina.activa { display: block !important; }
+  @page { margin: 0; size: A4; }
+}
+</style>
+</head>
+<body>
+
+<div class="selector">
+  <h2>🖨️ Plantilla imprimible — Sesión 3 · Misión 1</h2>
+  <button class="btn-version active" onclick="verVersion('estandar', this)">Versión estándar</button>
+  <button class="btn-version" onclick="verVersion('simplificada', this)">Versión simplificada</button>
+  <button class="btn-print" onclick="window.print()">Imprimir</button>
+</div>
+
+<!-- ═══════════════════ VERSIÓN ESTÁNDAR ═══════════════════ -->
+<div class="pagina activa" id="pag-estandar">
+  <div class="cab">
+    <div class="cab-logo">Econo<span>Vida</span></div>
+    <div class="cab-mision">🎯 Misión 1 — Elaboramos el presupuesto</div>
+  </div>
+  <div class="cab-sub">Taller de Emprendimiento y Finanzas Personales · 3.º ESO · IES Miguel Hernández, Ocaña (Toledo)</div>
+
+  <div class="datos-equipo">
+    <div class="campo"><label>Familia:</label><div class="linea"></div></div>
+    <div class="campo"><label>Equipo:</label><div class="linea"></div></div>
+    <div class="campo"><label>Miembros:</label><div class="linea"></div></div>
+    <div class="campo"><label>Fecha:</label><div class="linea"></div></div>
+  </div>
+
+  <span class="version-badge estandar">Versión estándar</span>
+
+  <!-- INGRESOS -->
+  <div class="seccion">
+    <div class="sec-titulo ingresos">💰 Ingresos mensuales</div>
+    <div class="sec-tabla">
+      <div class="fila-tabla fila-estandar"><span>Ingreso principal</span><span class="tipo-badge ingreso-fijo">Ingreso fijo</span><span><span class="euro">€ </span><div class="linea-campo"></div></span></div>
+      <div class="fila-tabla fila-estandar"><span>Segundo ingreso</span><span class="tipo-badge ingreso-fijo">Ingreso fijo</span><span><span class="euro">€ </span><div class="linea-campo"></div></span></div>
+      <div class="fila-tabla fila-estandar"><span>Prestación / Ayuda social</span><span class="tipo-badge ingreso-fijo">Ingreso fijo</span><span><span class="euro">€ </span><div class="linea-campo"></div></span></div>
+      <div class="fila-tabla fila-estandar"><span>Otros ingresos</span><span class="tipo-badge ingreso-var">Ingreso variable</span><span><span class="euro">€ </span><div class="linea-campo"></div></span></div>
+    </div>
+    <div class="fila-total ing"><span>TOTAL INGRESOS</span><div class="linea-total" style="border-color:#1A7A4A"></div><span><span class="euro">€ </span></span></div>
+  </div>
+
+  <!-- GASTOS FIJOS -->
+  <div class="seccion">
+    <div class="sec-titulo gastos-fijos">📋 Gastos fijos mensuales</div>
+    <div class="sec-tabla">
+      <div class="fila-tabla fila-estandar"><span>Alquiler / Hipoteca</span><span class="tipo-badge fijo">Gasto fijo</span><span><span class="euro">€ </span><div class="linea-campo"></div></span></div>
+      <div class="fila-tabla fila-estandar"><span>Suministros (luz, agua, gas)</span><span class="tipo-badge fijo">Gasto fijo</span><span><span class="euro">€ </span><div class="linea-campo"></div></span></div>
+      <div class="fila-tabla fila-estandar"><span>Transporte fijo</span><span class="tipo-badge fijo">Gasto fijo</span><span><span class="euro">€ </span><div class="linea-campo"></div></span></div>
+      <div class="fila-tabla fila-estandar"><span>Otros gastos fijos</span><span class="tipo-badge fijo">Gasto fijo</span><span><span class="euro">€ </span><div class="linea-campo"></div></span></div>
+    </div>
+    <div class="fila-total gas"><span>TOTAL GASTOS FIJOS</span><div class="linea-total" style="border-color:#C0392B"></div><span><span class="euro">€ </span></span></div>
+  </div>
+
+  <!-- GASTOS VARIABLES -->
+  <div class="seccion">
+    <div class="sec-titulo gastos-var">🛒 Gastos variables — Decisión del equipo</div>
+    <div class="sec-tabla">
+      <div class="fila-tabla fila-estandar"><span>Alimentación</span><span class="tipo-badge variable">Variable</span><span><span class="euro">€ </span><div class="linea-campo"></div></span></div>
+      <div class="fila-tabla fila-estandar"><span>Ocio y entretenimiento</span><span class="tipo-badge variable">Variable</span><span><span class="euro">€ </span><div class="linea-campo"></div></span></div>
+      <div class="fila-tabla fila-estandar"><span>Ropa y calzado</span><span class="tipo-badge variable">Variable</span><span><span class="euro">€ </span><div class="linea-campo"></div></span></div>
+      <div class="fila-tabla fila-estandar"><span>Otros gastos variables</span><span class="tipo-badge variable">Variable</span><span><span class="euro">€ </span><div class="linea-campo"></div></span></div>
+    </div>
+    <div class="fila-total var"><span>TOTAL GASTOS VARIABLES</span><div class="linea-total" style="border-color:#8B6914"></div><span><span class="euro">€ </span></span></div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div class="seccion">
+    <div class="sec-titulo resumen">📊 Resumen del presupuesto</div>
+    <div class="resumen-grid">
+      <div class="resumen-box ing-box"><div class="rlabel">Total ingresos</div><div class="rlinea"><span class="euro-r">€</span></div></div>
+      <div class="resumen-box gas-box"><div class="rlabel">Total gastos</div><div class="rlinea"><span class="euro-r">€</span></div></div>
+      <div class="resumen-box sal-box"><div class="rlabel">Saldo disponible</div><div class="rlinea"><span class="euro-r">€</span></div></div>
+    </div>
+  </div>
+
+  <!-- RETO -->
+  <div class="reto-box">
+    <div class="rtitulo">🎯 ¿Hemos cumplido el reto de nuestra familia?</div>
+    <div class="reto-check">
+      <div class="check-opt"><div class="cuadro"></div><span>Sí, lo hemos cumplido</span></div>
+      <div class="check-opt"><div class="cuadro"></div><span>No, no ha sido posible</span></div>
+      <div style="flex:1; font-size:11px;">Por qué: <div class="linea-reto"></div></div>
+    </div>
+  </div>
+
+  <!-- DECISIÓN -->
+  <div class="decision-box">
+    <div class="sec-titulo decision" style="border-radius:0;">💬 Decisión del equipo — ¿Qué haréis con el saldo disponible?</div>
+    <div class="decision-lineas">
+      <div class="dlinea"></div><div class="dlinea"></div><div class="dlinea"></div>
+    </div>
+  </div>
+
+  <div class="pie">
+    <span>EconoVida · Sesión 3 · Misión 1 — Versión estándar</span>
+    <span>TFM — Cristina Gualda García · VIU 2025/26 · Imprimir en A4</span>
+  </div>
+</div>
+
+<!-- ═══════════════════ VERSIÓN SIMPLIFICADA ═══════════════════ -->
+<div class="pagina" id="pag-simplificada">
+  <div class="cab">
+    <div class="cab-logo">Econo<span>Vida</span></div>
+    <div class="cab-mision">🎯 Misión 1 — Elaboramos el presupuesto</div>
+  </div>
+  <div class="cab-sub">Taller de Emprendimiento y Finanzas Personales · 3.º ESO · IES Miguel Hernández, Ocaña (Toledo)</div>
+
+  <div class="datos-equipo">
+    <div class="campo"><label>Familia:</label><div class="linea"></div></div>
+    <div class="campo"><label>Equipo:</label><div class="linea"></div></div>
+    <div class="campo"><label>Miembros:</label><div class="linea"></div></div>
+    <div class="campo"><label>Fecha:</label><div class="linea"></div></div>
+  </div>
+
+  <span class="version-badge simplificada">Versión simplificada — con apoyo</span>
+
+  <!-- INGRESOS ya rellenados -->
+  <div class="seccion">
+    <div class="sec-titulo ingresos">💰 Ingresos mensuales — ya calculados en tu ficha</div>
+    <div class="sec-tabla">
+      <div class="fila-tabla fila-estandar"><span>Ingreso principal</span><span class="tipo-badge ingreso-fijo">Ingreso fijo</span><span class="valor-fijo">__________ €</span></div>
+      <div class="fila-tabla fila-estandar"><span>Otros ingresos</span><span class="tipo-badge ingreso-var">Ingreso variable</span><span class="valor-fijo">__________ €</span></div>
+    </div>
+    <div class="fila-total ing"><span>TOTAL INGRESOS (de tu ficha)</span><div class="linea-total" style="border-color:#1A7A4A"></div><span class="valor-fijo" style="color:#1A7A4A">__________ €</span></div>
+  </div>
+
+  <!-- GASTOS FIJOS ya calculados -->
+  <div class="seccion">
+    <div class="sec-titulo gastos-fijos">📋 Gastos fijos — ya calculados en tu ficha</div>
+    <div class="sec-tabla">
+      <div class="fila-tabla fila-estandar"><span>Alquiler / Hipoteca</span><span class="tipo-badge fijo">Gasto fijo</span><span class="valor-fijo">__________ €</span></div>
+      <div class="fila-tabla fila-estandar"><span>Suministros</span><span class="tipo-badge fijo">Gasto fijo</span><span class="valor-fijo">__________ €</span></div>
+      <div class="fila-tabla fila-estandar"><span>Transporte fijo</span><span class="tipo-badge fijo">Gasto fijo</span><span class="valor-fijo">__________ €</span></div>
+    </div>
+    <div class="fila-total gas"><span>TOTAL GASTOS FIJOS (de tu ficha)</span><div class="linea-total" style="border-color:#C0392B"></div><span class="valor-fijo">__________ €</span></div>
+  </div>
+
+  <!-- GASTOS VARIABLES — decisión del equipo -->
+  <div class="seccion">
+    <div class="sec-titulo gastos-var">🛒 Gastos variables — Decidid vosotros</div>
+    <div style="background:#FEF9E7; padding:6px 14px; font-size:11px; color:#8B6914; font-style:italic;">
+      💡 Con el dinero que os queda disponible, decidid cuánto gastar en cada concepto. ¡No os paséis!
+    </div>
+    <div class="sec-tabla">
+      <div class="fila-tabla fila-estandar"><span>Alimentación</span><span class="tipo-badge variable">Variable</span><span><span class="euro">€ </span><div class="linea-campo"></div></span></div>
+      <div class="fila-tabla fila-estandar"><span>Ocio y entretenimiento</span><span class="tipo-badge variable">Variable</span><span><span class="euro">€ </span><div class="linea-campo"></div></span></div>
+      <div class="fila-tabla fila-estandar"><span>Otros gastos variables</span><span class="tipo-badge variable">Variable</span><span><span class="euro">€ </span><div class="linea-campo"></div></span></div>
+    </div>
+    <div class="fila-total var"><span>TOTAL GASTOS VARIABLES</span><div class="linea-total" style="border-color:#8B6914"></div><span><span class="euro">€ </span></span></div>
+  </div>
+
+  <!-- RESUMEN guiado -->
+  <div class="seccion">
+    <div class="sec-titulo resumen">📊 Calculad el saldo — paso a paso</div>
+    <div style="padding:10px 14px; font-size:12px; line-height:2;">
+      <div style="display:flex; align-items:center; gap:8px;">Total ingresos: <div class="linea-campo" style="min-width:80px;"></div> €</div>
+      <div style="display:flex; align-items:center; gap:8px;">− Total gastos fijos: <div class="linea-campo" style="min-width:80px;"></div> €</div>
+      <div style="display:flex; align-items:center; gap:8px;">− Total gastos variables: <div class="linea-campo" style="min-width:80px;"></div> €</div>
+      <div style="border-top:2px solid #F26522; margin-top:6px; padding-top:6px; display:flex; align-items:center; gap:8px; font-weight:700; color:#F26522;">= SALDO DISPONIBLE: <div class="linea-campo" style="min-width:80px; border-color:#F26522;"></div> €</div>
+    </div>
+  </div>
+
+  <!-- RETO -->
+  <div class="reto-box">
+    <div class="rtitulo">🎯 ¿Hemos cumplido el reto de nuestra familia?</div>
+    <div class="reto-check">
+      <div class="check-opt"><div class="cuadro"></div><span>Sí</span></div>
+      <div class="check-opt"><div class="cuadro"></div><span>No</span></div>
+      <div style="flex:1; font-size:11px;">Por qué: <div class="linea-reto"></div></div>
+    </div>
+  </div>
+
+  <!-- DECISIÓN -->
+  <div class="decision-box">
+    <div class="sec-titulo decision" style="border-radius:0;">💬 ¿Qué haréis con el saldo disponible?</div>
+    <div class="decision-lineas">
+      <div class="dlinea"></div><div class="dlinea"></div>
+    </div>
+  </div>
+
+  <div class="pie">
+    <span>EconoVida · Sesión 3 · Misión 1 — Versión simplificada (con apoyo)</span>
+    <span>TFM — Cristina Gualda García · VIU 2025/26 · Imprimir en A4</span>
+  </div>
+</div>
+
+<script>
+function verVersion(v, btn) {
+  document.querySelectorAll('.pagina').forEach(p => p.classList.remove('activa'));
+  document.querySelectorAll('.btn-version').forEach(b => b.classList.remove('active'));
+  document.getElementById('pag-' + v).classList.add('activa');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
